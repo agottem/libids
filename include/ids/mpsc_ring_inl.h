@@ -29,6 +29,7 @@ inline void
 Ids_MpscRing_Init (struct ids_mpsc_ring* ring, size_t capacity)
 {
     assert(capacity > 0 && "MPSC ring capacity must be greater than zero");
+    assert((capacity & (capacity - 1)) == 0 && "MPSC ring capacity must be a power of two");
 
     ring->capacity = capacity;
     atomic_init(&ring->reserve_cursor, 0);
@@ -80,30 +81,23 @@ Ids_MpscRing_Reserve (struct ids_mpsc_ring* ring, size_t count)
     size_t start;
     size_t reserved;
     size_t next_cursor;
-    size_t reserve_cursor = atomic_load_explicit(&ring->reserve_cursor, memory_order_relaxed);
+    size_t reserve_cursor = atomic_load_explicit(&ring->reserve_cursor, memory_order_acquire);
 
     do
     {
-        start              = reserve_cursor % ring->capacity;
+        start              = reserve_cursor & (ring->capacity - 1);
         size_t read_cursor = atomic_load_explicit(&ring->read_cursor, memory_order_acquire);
         size_t used        = reserve_cursor - read_cursor;
-        size_t space       = ring->capacity - used;
+        size_t space       = used < ring->capacity ? ring->capacity - used : 0;
         size_t contig      = ring->capacity - start;
         reserved           = IDS_MIN(IDS_MIN(count, space), contig);
-        if(reserved == 0)
-        {
-            struct ids_mpsc_ring_range range = {.start  = start,
-                                                .count  = 0,
-                                                .cursor = reserve_cursor};
-            return range;
-        }
 
         next_cursor = reserve_cursor + reserved;
     } while(!atomic_compare_exchange_weak_explicit(&ring->reserve_cursor,
                                                    &reserve_cursor,
                                                    next_cursor,
-                                                   memory_order_relaxed,
-                                                   memory_order_relaxed));
+                                                   memory_order_acq_rel,
+                                                   memory_order_acquire));
 
     struct ids_mpsc_ring_range range = {.start  = start,
                                         .count  = reserved,
@@ -119,18 +113,16 @@ Ids_MpscRing_Commit (struct ids_mpsc_ring* ring, const struct ids_mpsc_ring_rang
 
     while(atomic_load_explicit(&ring->commit_cursor, memory_order_acquire) != range->cursor);
 
-    atomic_store_explicit(&ring->commit_cursor,
-                          range->cursor + range->count,
-                          memory_order_release);
+    atomic_store_explicit(&ring->commit_cursor, range->cursor + range->count, memory_order_release);
 }
 
 inline struct ids_mpsc_ring_range
 Ids_MpscRing_Peek (const struct ids_mpsc_ring* ring, size_t count)
 {
-    size_t commit_cursor = atomic_load_explicit(&ring->commit_cursor, memory_order_acquire);
     size_t read_cursor   = atomic_load_explicit(&ring->read_cursor,   memory_order_relaxed);
+    size_t commit_cursor = atomic_load_explicit(&ring->commit_cursor, memory_order_acquire);
     size_t avail         = commit_cursor - read_cursor;
-    size_t start         = read_cursor % ring->capacity;
+    size_t start         = read_cursor & (ring->capacity - 1);
     size_t contig        = ring->capacity - start;
 
     struct ids_mpsc_ring_range range = {.start  = start,
@@ -142,7 +134,5 @@ Ids_MpscRing_Peek (const struct ids_mpsc_ring* ring, size_t count)
 inline void
 Ids_MpscRing_Release (struct ids_mpsc_ring* ring, const struct ids_mpsc_ring_range* range)
 {
-    atomic_store_explicit(&ring->read_cursor,
-                          range->cursor + range->count,
-                          memory_order_release);
+    atomic_store_explicit(&ring->read_cursor, range->cursor + range->count, memory_order_release);
 }

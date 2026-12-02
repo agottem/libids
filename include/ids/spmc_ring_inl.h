@@ -83,7 +83,7 @@ Ids_SpmcRing_Reserve (const struct ids_spmc_ring* ring, size_t count)
     size_t release_cursor = atomic_load_explicit(&ring->release_cursor, memory_order_acquire);
     size_t used           = write_cursor - release_cursor;
     size_t space          = ring->capacity - used;
-    size_t start          = write_cursor % ring->capacity;
+    size_t start          = write_cursor & (ring->capacity - 1);
     size_t contig         = ring->capacity - start;
 
     struct ids_spmc_ring_range range = {.start  = start,
@@ -108,7 +108,7 @@ Ids_SpmcRing_Claim (struct ids_spmc_ring* ring, size_t count)
 
     do
     {
-        start               = claim_cursor % ring->capacity;
+        start               = claim_cursor & (ring->capacity - 1);
         size_t write_cursor = atomic_load_explicit(&ring->write_cursor, memory_order_acquire);
         size_t avail        = write_cursor - claim_cursor;
         size_t contig       = ring->capacity - start;

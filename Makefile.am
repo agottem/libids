@@ -26,6 +26,7 @@ libids_la_SOURCES = source/alg.c        \
                     source/clist.c      \
                     source/hash.c       \
                     source/heap.c       \
+                    source/mpmr_ring.c  \
                     source/mpsc_ring.c  \
                     source/mpsc_stack.c \
                     source/rbtree.c     \
@@ -52,6 +53,8 @@ libids_HEADERS = include/ids/alg.h            \
                  include/ids/hash_inl.h       \
                  include/ids/heap.h           \
                  include/ids/heap_inl.h       \
+                 include/ids/mpmr_ring.h      \
+                 include/ids/mpmr_ring_inl.h  \
                  include/ids/mpsc_ring.h      \
                  include/ids/mpsc_ring_inl.h  \
                  include/ids/mpsc_stack.h     \
@@ -75,6 +78,7 @@ TESTS = tests/test_alg        \
         tests/test_clist      \
         tests/test_hash       \
         tests/test_heap       \
+        tests/test_mpmr_ring  \
         tests/test_mpsc_ring  \
         tests/test_mpsc_stack \
         tests/test_rbtree     \
@@ -91,6 +95,7 @@ tests_test_arr_SOURCES        = tests/test_arr.c
 tests_test_clist_SOURCES      = tests/test_clist.c
 tests_test_hash_SOURCES       = tests/test_hash.c
 tests_test_heap_SOURCES       = tests/test_heap.c
+tests_test_mpmr_ring_SOURCES  = tests/test_mpmr_ring.c
 tests_test_mpsc_ring_SOURCES  = tests/test_mpsc_ring.c
 tests_test_mpsc_stack_SOURCES = tests/test_mpsc_stack.c
 tests_test_rbtree_SOURCES     = tests/test_rbtree.c

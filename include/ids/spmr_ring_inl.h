@@ -98,7 +98,7 @@ Ids_SpmrRing_Reserve (const struct ids_spmr_ring* ring, size_t count)
 {
     size_t write_cursor = atomic_load_explicit(&ring->write_cursor, memory_order_relaxed);
     size_t space        = Ids_SpmrRing_Space(ring);
-    size_t start        = write_cursor % ring->capacity;
+    size_t start        = write_cursor & (ring->capacity - 1);
     size_t contig       = ring->capacity - start;
 
     struct ids_spmr_ring_range range = {.start  = start,
@@ -123,7 +123,7 @@ Ids_SpmrRing_Peek (const struct ids_spmr_ring*        ring,
     size_t read_cursor  = atomic_load_explicit(&reader->read_cursor, memory_order_relaxed);
     size_t write_cursor = atomic_load_explicit(&ring->write_cursor, memory_order_acquire);
     size_t avail        = write_cursor - read_cursor;
-    size_t start        = read_cursor % ring->capacity;
+    size_t start        = read_cursor & (ring->capacity - 1);
     size_t contig       = ring->capacity - start;
 
     struct ids_spmr_ring_range range = {.start  = start,
